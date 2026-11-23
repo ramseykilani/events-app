@@ -32,8 +32,14 @@ components/            ChannelList/Row, ChannelSettingsSheet, SettingRows,
                        CallDock, RoomBanner, NotificationNudge, conversation/*, call/*
 lib/                   chatEngine, timeline, outbox, cache, realtime, api (the
                        data seam), channelSettings (registry), notifications
-                       (.ts web/PWA/Tauri, .native.ts phones), call/ (quality
-                       config + platform split), links, format, shortcuts
+                       (.ts web/PWA/Tauri, .native.ts phones), notificationChannels
+                       (Android channel plan), notificationReply + notificationTask
+                       (Reply from a notification), call/ (quality config,
+                       platform split, Android call foreground service), links,
+                       format, shortcuts
+plugins/               config plugins: call foreground service manifest, exact
+                       iOS background modes
+index.js               entry: the Android notification task, then expo-router
 supabase/migrations/   schema, pairing, channels, messages, realtime/storage/account, push claims
 supabase/functions/    livekit-token, send-push (+ _shared: payload grammar, token signer)
 supabase/tests/        SQL semantics suites + run_local.sh

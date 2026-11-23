@@ -79,23 +79,54 @@ each kind must be tunable at the OS level.
   "New message" when you turned previews off for that channel). iOS also
   carries the partner's name as the subtitle.
 - **Per person, per channel level**: Notify (sound and banner), Deliver
-  quietly (iOS `passive`; a low-importance Android channel; a silent desktop
+  quietly (iOS `passive`; Android's quiet channel; a silent desktop
   notification), Off. Mute is simply Off. The unread dot shows either way.
-- **Android**: one OS notification channel per conversation, named like it,
-  created, renamed and removed in step with the app's channels — so sound,
-  vibration and importance can be tuned per channel in system settings too.
-  Android freezes importance and sound at creation, so they are part of the
-  OS channel id; changing level or sound in the app replaces that OS channel
-  (any customisation made in system settings for the old one is lost — the
-  in-app change is the newer, explicit choice).
+  The level is the app's: it decides whether the server sends at all and
+  whether it sends quietly.
+- **Android**: each app channel is an OS channel *group* named like it,
+  holding two OS channels with stable ids — `ily.c.<id>` ("Logistics",
+  alerting) and `ily.c.<id>.quiet` ("Logistics (quietly)", low importance,
+  silent). They are created with starting values (the in-app sound seeds the
+  alerting one) and renamed and removed in step with the app channel; from
+  then on their sound, vibration and importance belong to Android's system
+  settings, and nothing the app does replaces them — the ids never encode
+  level or sound, so the owner's tuning survives every in-app change. The
+  in-app level only picks which of the two the server targets. Muted
+  channels keep theirs (muting is an in-app choice); archiving deletes them,
+  and restoring re-creates the same ids, which Android answers by restoring
+  their old settings. The settings sheet says so: on Android, Sound is a
+  link into the channel's system page ("Sound and vibration"), not chips
+  that would do nothing.
+- **No push is dropped for want of a channel.** Expo does not display a
+  push aimed at a channel id the device has not created — and a channel the
+  partner made a moment ago has none yet. So each device reports, with its
+  push token, the OS channel ids it has actually created
+  (`set_push_token(token, android_channels)`; the list belongs to the token
+  and is reset with it), and reports *before* deleting anything. The server
+  targets only an acknowledged id, else the fixed "Messages" channel (always
+  created before the token is first reported), else no channel id at all
+  (Expo's own Default). The title is the channel in every case, so even a
+  fallback says at a glance where the message came from.
 - **iOS**: each channel is its own thread (`threadId`), with its own sound
-  and interruption level.
+  and interruption level, set per push from the in-app settings — iOS has no
+  per-thread system settings, so on iOS the app is the only place to tune a
+  channel.
 - **"Needs you now"**: a per-message flag, offered only where the channel's
   shared `allow_urgent` setting is on. It overrides the reader's quiet or off
-  level (iOS `time-sensitive`, a separate high-importance Android channel,
-  a desktop notification that stays until clicked). It is shared on purpose:
-  both of you agree a channel may interrupt.
-- **Reply from the notification** on both platforms (a text action).
+  level (iOS `time-sensitive`, the fixed high-importance "Needs you now"
+  Android channel, a desktop notification that stays until clicked) — but
+  not their privacy: with "Show message text" off, the body is "New
+  message" (changed 2026-11-19; it used to show the text regardless). It is
+  shared on purpose: both of you agree a channel may interrupt.
+- **Reply from the notification.** Android: the Reply action stays in the
+  background; an expo-notifications background task (defined in `index.js`'s
+  first import) sends it while the app is backgrounded or killed, falling
+  back to the persisted outbox without signal. iOS: Expo runs no JavaScript
+  for an action on a killed app, so a background-only Reply would silently
+  do nothing; the iOS Reply opens the app and sends on launch. A reply's
+  message id is derived from the notification and its text, so the same
+  reply delivered twice (task and listener, or launch response and listener)
+  is one message.
 - Person-triggered only, as in Events: the sender's client invokes `send-push`
   after its write lands; a SQL claim makes each message notify at most once.
   There is no digest, no "you have unread", no re-engagement push.
@@ -165,6 +196,12 @@ Quality choices (each commented in `lib/call/callConfig.ts`, pinned by Jest):
   simulcast. Adaptive stream and dynacast on. 1080p30 camera on desktop,
   720p30 on phones, `maintain-framerate` (two faces need motion more than
   pixels). Screen share 1080p at 15 fps with the `detail` content hint.
+- In the background: Android runs the call as a `microphone` foreground
+  service (an ongoing "Your room" notification), started once the microphone
+  is on and stopped when the call ends — LiveKit's documented setup; iOS
+  keeps it alive through the `audio` background mode while the call's audio
+  session is active. Video from a backgrounded phone pauses (no camera
+  foreground service type, no iOS multitasking camera); voice continues.
 - SDK versions are pinned to the line contemporaneous with Expo SDK 54:
   `@livekit/react-native` 2.9.8 with `@livekit/react-native-webrtc` 137.0.3
   and `@config-plugins/react-native-webrtc` 13.0.0 (the plugin major that

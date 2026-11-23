@@ -11,7 +11,8 @@ built" — never half-built. Why the app works this way: `docs/i-love-you-design
 "Verified" says how far each implemented feature has been exercised. *e2e* =
 a Playwright spec drives it in Chromium against the real local stack
 (`e2e/stack.sh`: Supabase CLI stack + LiveKit dev server). *device* = needs a
-native build on a phone; none exists yet (`STATUS.md`).
+native build on a phone; an Android debug APK compiles but has not run on a
+device, and there is no iOS build (`STATUS.md`).
 
 | Feature | Status | Verified |
 |---------|--------|----------|
@@ -23,7 +24,7 @@ native build on a phone; none exists yet (`STATUS.md`).
 | [Move a Message](#move-a-message) | Implemented | SQL + Jest + e2e |
 | [Needs You Now](#needs-you-now) | Implemented | SQL + Jest; push delivery device pending |
 | [Notifications](#notifications) | Implemented | SQL + Jest; push delivery device pending |
-| [Calls and the Drop-in Room](#calls-and-the-drop-in-room) | Implemented | e2e with real WebRTC (web); native device pending |
+| [Calls and the Drop-in Room](#calls-and-the-drop-in-room) | Implemented | e2e with real WebRTC (web); Jest (Android foreground service); native device pending |
 | [Desktop](#desktop) | Implemented | e2e (two panes, shortcuts, PWA assets) |
 | [Desktop Shell (Tauri)](#desktop-shell-tauri) | Scaffolded | Linux debug build only (see STATUS.md) |
 | [Send Later](#send-later) | Not started | — |
@@ -117,7 +118,7 @@ One typed registry; the settings sheet renders from it in two groups.
 | Key | Scope | Type | Default | What it does |
 |-----|-------|------|---------|--------------|
 | `notify_level` | personal | notify / quiet / none | notify | How this channel notifies you (mute = none) |
-| `notify_sound` | personal | default / chime / none | default | The sound it makes |
+| `notify_sound` | personal | default / chime / none | default | The sound it makes (iOS, desktop; on Android it seeds the OS channel once, then system settings own it — the sheet links there) |
 | `notify_preview` | personal | boolean | true | Message text on the lock screen, or only the channel name |
 | `read_receipts` | shared | boolean | false | Both see "Seen" |
 | `typing_indicator` | shared | boolean | true | Both see "… is typing" |
@@ -129,7 +130,9 @@ typing indicator), **Logistics** (items, receipts, needs-you-now), **Blank**.
 
 ### Technical Notes
 To add a setting: a migration row in `setting_definitions` (validated shape),
-an entry in `lib/channelSettings.ts`, and the code that reads it.
+an entry in `lib/channelSettings.ts`, and the code that reads it. A setting
+the OS owns on some platform carries `systemOwned` in the registry and
+renders there as a link into system settings (`SystemSettingRow`).
 `__tests__/lib/channelSettings.test.ts` fails if the two lists drift;
 `channels_test.sql` T5 proves a new row is effective everywhere without a
 data migration. One write path: `set_channel_setting` (validates key, scope,
@@ -226,11 +229,14 @@ bubble and notifies even when the partner set that channel to quiet or off.
 `send_message(p_urgent)` refuses it elsewhere; `claim_message_push` lets an
 urgent message through a `none` level; payload = iOS `time-sensitive`
 (entitlement in `app.config.js`), Android `ily.urgent` channel (max
-importance), desktop `requireInteraction`.
+importance; falls back like any channel if the device has not acknowledged
+it), desktop `requireInteraction`. The reader's "Show message text" choice
+still holds: with it off the body is "New message" (2026-11-19).
 
 ### Acceptance Criteria
 - [x] Refused where the setting is off; overrides "off" (SQL T8, push T4;
   Jest payload).
+- [x] Overrides the level, never the hide-text choice (Jest payload).
 - [ ] Breaks through quiet/off on a real phone (device pending).
 
 ## Notifications
@@ -242,29 +248,51 @@ separately."
 
 ### Solution
 See `docs/i-love-you-design.md` §4. Title = channel; body = message (or "New
-message"); per-person per-channel level, sound and preview; Android OS
-channel per conversation; iOS thread per channel; Reply action; tap opens
-the channel; desktop notifications follow the same levels.
+message"); per-person per-channel level, sound and preview; on Android a
+system-settings group per conversation with stable alerting and quiet
+channels the OS owns; iOS thread per channel; Reply action (background on
+Android, opens the app on iOS); tap opens the channel; desktop notifications
+follow the same levels.
 
 ### Technical Notes
 - Server: `send-push` edge function (fetch-only, no SDK imports) →
   `claim_message_push` / `claim_ring_push` (service_role; exactly-once;
-  ring throttle 1/min) → `buildMessagePush` (shared with the client) → Expo
-  Push API. `DeviceNotRegistered` clears the token.
-- Client: `lib/notifications.native.ts` (permission, token, categories,
-  Android channel sync from `desiredAndroidChannels`/`staleAndroidChannels`,
-  foreground suppression for the open channel, response handling incl. cold
-  start); `lib/notifications.ts` (web/PWA/Tauri).
+  ring throttle 1/min; both return the partner device's acknowledged Android
+  channel ids) → `buildMessagePush` (shared with the client;
+  `resolveAndroidChannel` targets only an acknowledged id, else
+  `ily.messages`, else none) → Expo Push API. `DeviceNotRegistered` clears
+  the token and its list.
+- Device acknowledgment: `set_push_token(p_token, p_android_channels)`
+  (migration `20261119000001`): ours only, at most 1000, replaced with a new
+  token, kept on a plain re-registration, cleared with the token.
+- Client: `lib/notifications.native.ts` (permission, token, categories, one
+  serialized registration path: create OS channels → report what exists →
+  delete stale; foreground suppression for the open channel; response
+  handling incl. cold start, de-duplicated); `lib/notificationChannels.ts`
+  (`planAndroidChannels`, `acknowledgedAndroidChannels`, the re-sync
+  signature — add/rename/archive only); `lib/notificationReply.ts` (reply
+  parsing, derived message ids, the direct send with outbox fallback);
+  `lib/notificationTask.native.ts` (the Android background task, imported
+  first by `index.js`); `lib/notifications.ts` (web/PWA/Tauri).
 - The OS prompt is explainer-gated (one card, once; Settings keeps a way
   back) — the Events rule.
 
 ### Acceptance Criteria
 - [x] Payload grammar per level/sound/preview/urgent (Jest
   `notificationPayload.test.ts`); claim semantics (SQL `push_claims_test.sql`).
+- [x] A push for a channel the device has not created falls back to
+  "Messages" (or no channel id), never a missing channel; the device reports
+  what exists before deleting; level/sound changes never replace an OS
+  channel (SQL `android_channel_acks_test.sql`; Jest
+  `notificationPayload.test.ts`, `nativeNotifications.test.ts`).
+- [x] One message per reply however often it is delivered; Android Reply in
+  the background, iOS Reply opens the app (Jest `notificationReply.test.ts`,
+  `chatEngine.test.ts`, `nativeNotifications.test.ts`).
 - [x] Desktop notifications follow the levels and stay quiet for the open
   channel (Jest `desktopNotifications.test.ts`).
-- [ ] Delivery on iOS and Android devices; Reply action from a locked phone
-  (needs EAS dev build + APNs/FCM credentials — STATUS.md).
+- [ ] Delivery on iOS and Android devices; the fallback channel and system
+  settings tuning on a real Android phone; Reply from a locked/killed phone
+  on both (needs a dev build + APNs/FCM credentials — STATUS.md).
 
 ## Calls and the Drop-in Room
 
@@ -279,13 +307,22 @@ screen, mic/camera/screen share (desktop)/flip camera (phone)/leave.
 secret. `app/_context/CallContext.tsx` owns the Room above the navigator.
 Platform split: `lib/call/platform.ts` (web) / `platform.native.ts`
 (registerGlobals, AudioSession); `components/call/VideoTile(.native).tsx`.
+Background: `lib/call/callService.android.ts` (a `microphone` foreground
+service via `@supersami/rn-foreground-service`, LiveKit's documented
+choice; manifest entries from `plugins/withCallForegroundService.js`),
+no-op elsewhere; iOS relies on the `audio` background mode.
 Presence for the room rides the couple's Realtime channel.
 
 ### Acceptance Criteria
 - [x] A sits in, B sees the banner and joins, both connected, B's camera
   video plays on A, the call survives navigation, leaving updates the other
   side (e2e `call.spec.ts`, real WebRTC through a local LiveKit server).
-- [ ] Native call audio routing, background audio, camera flip (device).
+- [x] Foreground service contract: microphone type, started once per call,
+  safe to stop twice, matching manifest entries and permissions (Jest
+  `callService.test.ts`); the manifest is generated by prebuild and the APK
+  compiles (STATUS.md).
+- [ ] Native call audio routing, voice surviving background and screen lock
+  on both platforms, camera flip (device).
 - [ ] LiveKit Cloud (TURN/TLS on the open internet) — local dev server only so far.
 
 ## Desktop

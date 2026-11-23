@@ -87,7 +87,16 @@ Web: `npm run web:ily` (dev) or `npm run build:web:ily` (→ `apps/i-love-you/di
 ## 5. EAS (iOS and Android builds)
 
 LiveKit needs native WebRTC, so the app runs in a **development build**, not
-Expo Go.
+Expo Go. An Android debug APK (`assembleDebug`, arm64-v8a) has been compiled
+from a prebuild of this config on Linux (STATUS.md); it has not been run on a
+device. A local Android build needs JDK 17+ and the Android SDK with
+platform 36, build-tools 36.0.0, NDK 27.1.12297006 and CMake 3.22.1:
+
+```bash
+cd apps/i-love-you
+npx expo prebuild --platform android     # android/ is gitignored
+cd android && ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a
+```
 
 1. `cd apps/i-love-you && npx eas-cli login && npx eas-cli init` — creates the
    EAS project; put the printed id in `.env` as `ILY_EAS_PROJECT_ID` (read by
@@ -119,8 +128,18 @@ Expo Go.
   (Not the App Store Connect API key — a different key.)
 - Push goes out through Expo's push service from the `send-push` function;
   no extra secret is needed for that.
-- After installing, open the app, accept the notification card, and each
-  channel appears as its own category in Android's notification settings.
+- After installing, open the app and accept the notification card. On
+  Android each channel then appears in the app's notification settings as a
+  group named like it, with two categories: the channel itself and "(quietly)".
+  Set sound, vibration and pop-up there; the app never overwrites them (the
+  channel's settings sheet links straight to the page). "Messages", "Needs
+  you now" and "Your room" are fixed categories; "Messages" carries a
+  channel's notifications until the phone has set that channel up (the title
+  still names the channel). "Calls" holds the ongoing notification shown
+  while you are in your room.
+- Reply from a notification: on Android it sends without opening the app; on
+  iPhone it opens the app and sends from there (iOS runs no app code for a
+  notification action on a closed app).
 
 ## 7. Desktop
 
