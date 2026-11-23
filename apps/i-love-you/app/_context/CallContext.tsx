@@ -25,7 +25,12 @@ import {
   prepareCallAudio,
   releaseCallAudio,
 } from '../../lib/call/platform';
+import { setupCallService, startCallService, stopCallService } from '../../lib/call/callService';
 import { useChatEngine } from './ChatContext';
+
+// Android's call foreground service registers once, at module scope
+// (lib/call/callService.android.ts); a no-op elsewhere.
+setupCallService();
 
 // The couple's room (FEATURES.md -> Calls, Drop-in room). One LiveKit room
 // per couple; "Call" and "Sit in the room" both join it — Call also rings the
@@ -126,6 +131,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       room.removeAllListeners();
       await room.disconnect().catch(() => {});
     }
+    await stopCallService().catch((err) => console.error('call service stop failed:', err));
     await releaseCallAudio().catch(() => {});
   }, [engine]);
 
@@ -175,6 +181,11 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         setState((s) => ({ ...s, phase: 'connected', startedAt: Date.now() }));
         if (ring) api.ringPartner();
         await room.localParticipant.setMicrophoneEnabled(true);
+        // Android: keep the call (and its microphone) alive when the app
+        // leaves the screen. Started only now, in the foreground and with
+        // the microphone granted, as Android 14 requires. A failure leaves a
+        // call that works while the app is open — never no call at all.
+        await startCallService().catch((err) => console.error('call service start failed:', err));
         if (video) await room.localParticipant.setCameraEnabled(true);
         sync();
       } catch (err) {

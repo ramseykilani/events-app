@@ -1,7 +1,7 @@
 // I Love You — Expo config. Same shape as apps/events/app.config.js; the
 // differences are the call stack (LiveKit + WebRTC config plugins, camera and
-// microphone permissions, background audio) and the per-channel notification
-// sounds.
+// microphone permissions, background audio, the Android call foreground
+// service) and the per-channel notification sounds.
 const fs = require("fs");
 
 // FCM config is the owner's (SETUP.md -> Push notifications). Until it exists
@@ -33,8 +33,11 @@ export default {
         NSCameraUsageDescription: "I Love You uses the camera for video calls with your partner.",
         NSMicrophoneUsageDescription: "I Love You uses the microphone for calls and voice notes with your partner.",
         NSPhotoLibraryUsageDescription: "I Love You lets you send photos to your partner.",
-        // audio: a call keeps going when the screen locks; voip is not
-        // claimed — there is no CallKit integration yet (FEATURES.md).
+        // audio: a call keeps going with the screen locked or the app in the
+        // background while its audio session is active (LiveKit RN README ->
+        // Background Processing -> iOS). voip is not claimed — there is no
+        // CallKit/PushKit integration yet (FEATURES.md), and App Review
+        // expects one with it.
         UIBackgroundModes: ["remote-notification", "audio"],
         ITSAppUsesNonExemptEncryption: false,
       },
@@ -51,6 +54,10 @@ export default {
         "MODIFY_AUDIO_SETTINGS",
         "BLUETOOTH_CONNECT",
         "POST_NOTIFICATIONS",
+        // A call runs as a microphone foreground service so it survives the
+        // app leaving the screen (plugins/withCallForegroundService.js).
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_MICROPHONE",
       ],
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",
@@ -58,7 +65,10 @@ export default {
         // Paper background — Colors.paper.background
         backgroundColor: "#faf7f0",
       },
-      edgeToEdgeEnabled: false,
+      // Android 16 (targetSdk 36, SDK 54) enforces edge-to-edge regardless;
+      // the app pads for insets everywhere (conventions check), so it is on
+      // for every Android version rather than differing by OS release.
+      edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
       package: "com.rkilani.iloveyou",
     },
@@ -98,6 +108,9 @@ export default {
       // package.json (docs/i-love-you-design.md -> Calls).
       "@livekit/react-native-expo-plugin",
       "@config-plugins/react-native-webrtc",
+      // Android call foreground service entries (LiveKit RN README ->
+      // Background Processing -> Android).
+      "./plugins/withCallForegroundService",
     ],
     extra: {
       eas: {
