@@ -55,6 +55,10 @@ export type EngineState = {
 };
 
 export type Draft = {
+  // A caller-chosen id (a reply from a notification derives it from the
+  // notification, lib/notificationReply.ts) makes a repeated send of the same
+  // draft a no-op; omitted, every send is new.
+  id?: string;
   body: string;
   replyToId?: string | null;
   urgent?: boolean;
@@ -510,8 +514,9 @@ export class ChatEngine {
     const couple = this.state.couple;
     if (!couple) throw new Error('Not paired');
     const body = draft.body.trim();
+    if (draft.id && this.alreadySent(channelId, draft.id)) return draft.id;
     const entry: OutboxEntry = {
-      id: this.deps.uuid(),
+      id: draft.id ?? this.deps.uuid(),
       couple_id: couple.couple_id,
       channel_id: channelId,
       sender_id: this.deps.userId,
@@ -540,6 +545,11 @@ export class ChatEngine {
     this.bumpChannelForSend(entry);
     void this.flushOutbox();
     return entry.id;
+  }
+
+  private alreadySent(channelId: string, id: string): boolean {
+    if (this.outbox.some((e) => e.id === id)) return true;
+    return !!this.state.timelines[channelId]?.messages.some((m) => m.id === id);
   }
 
   // The sender's own channel row reflects the send immediately (preview,

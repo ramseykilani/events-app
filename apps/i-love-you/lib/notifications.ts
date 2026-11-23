@@ -17,7 +17,7 @@ export type PermissionState = 'granted' | 'denied' | 'undetermined' | 'unsupport
 
 type Handlers = {
   openChannel: (channelId: string) => void;
-  reply: (channelId: string, text: string, replyToId: string | null) => Promise<void>;
+  reply: (channelId: string, text: string, replyToId: string | null, id: string) => Promise<void>;
   openRoom: () => void;
 };
 
@@ -63,12 +63,14 @@ export async function requestPermission(): Promise<PermissionState> {
 
 // Web push (VAPID) is not wired: the desktop app notifies while it is open
 // or installed-and-running, which is how a desktop chat app is used
-// (FEATURES.md -> Notifications, next steps).
-export async function registerPushToken(): Promise<string | null> {
-  return null;
-}
+// (FEATURES.md -> Notifications, next steps). So there is no token to
+// register and no OS channels to keep in step.
+export async function registerDevice(): Promise<void> {}
 
 export async function syncNotificationChannels(_channels: Channel[]): Promise<void> {}
+
+// Phones only (Android system settings per channel).
+export async function openChannelSystemSettings(_channelId: string): Promise<void> {}
 
 export function setActiveChannel(channelId: string | null): void {
   activeChannelId = channelId;

@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Platform } from 'react-native';
-import { api } from '../lib/api';
-import { getPermission, registerPushToken, requestPermission, type PermissionState } from '../lib/notifications';
+import { getPermission, registerDevice, requestPermission, type PermissionState } from '../lib/notifications';
 
 // Permission state plus the one action that asks the OS. Asking is only ever
 // the person's tap (the nudge card or Settings) — never on launch. When
-// permission is granted the device's push token is (re)registered.
+// permission is granted the device is (re)registered for push.
 export function useNotificationPermission() {
   const [state, setState] = useState<PermissionState>('undetermined');
 
@@ -16,10 +14,9 @@ export function useNotificationPermission() {
   const ask = useCallback(async () => {
     const next = await requestPermission();
     setState(next);
-    if (next === 'granted' && Platform.OS !== 'web') {
-      const token = await registerPushToken();
-      if (token) await api.setPushToken(token);
-    }
+    // Phones: the token (with Android's created channel ids) goes to the
+    // server; a no-op on the web.
+    if (next === 'granted') await registerDevice();
     return next;
   }, []);
 

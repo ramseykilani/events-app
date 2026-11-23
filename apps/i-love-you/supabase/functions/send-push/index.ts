@@ -12,7 +12,8 @@ import {
 //   { kind: 'message', messageId } — notify the partner about a message.
 //     claim_message_push decides (exactly once, sender only, the partner's
 //     per-channel level; urgent overrides quiet/off) and returns the payload
-//     inputs; buildMessagePush shapes it.
+//     inputs (including the Android notification channels the partner's
+//     device has acknowledged creating); buildMessagePush shapes it.
 //   { kind: 'ring' } — "come to the room": one push a minute at most.
 //
 // Delivery is best effort: a push failure never fails the caller's write,
@@ -48,6 +49,7 @@ Deno.serve(async (req) => {
       senderName: row.sender_name,
       message: { id: row.message_id, kind: row.message_kind, body: row.message_body, urgent: row.urgent },
       settings: row.partner_settings ?? {},
+      androidChannels: row.partner_android_channels ?? null,
     });
   } else if (body.kind === 'ring') {
     let row;
@@ -59,7 +61,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'Claim failed' }, 500);
     }
     if (!row) return jsonResponse({ sent: 0 });
-    message = buildRingPush(row.partner_token, row.caller_name);
+    message = buildRingPush(row.partner_token, row.caller_name, row.partner_android_channels ?? null);
   } else {
     return jsonResponse({ error: 'kind must be message or ring' }, 400);
   }

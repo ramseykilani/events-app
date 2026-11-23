@@ -3,11 +3,12 @@ import { Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader, PrimaryButton, TextAction, useTheme } from '@family/design';
 import { isAbortError, showAlert } from '@family/infra';
-import { CHANNEL_ICONS, SETTINGS, settingValue } from '../lib/channelSettings';
+import { CHANNEL_ICONS, SETTINGS, isSystemOwned, settingValue } from '../lib/channelSettings';
+import { openChannelSystemSettings } from '../lib/notifications';
 import type { Channel, SettingValue } from '../lib/types';
 import { useChatEngine } from '../app/_context/ChatContext';
 import { ChannelIcon } from './ChannelIcon';
-import { SettingRow } from './SettingRows';
+import { SettingRow, SystemSettingRow } from './SettingRows';
 
 // A channel's settings (FEATURES.md -> Channel Settings): name, icon, and
 // every registry setting, split into the two scopes the registry defines —
@@ -92,15 +93,25 @@ export function ChannelSettingsSheet({
     <View style={styles.section}>
       <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>{title}</Text>
       <Text style={[styles.note, { color: theme.textTertiary }]}>{note}</Text>
-      {SETTINGS.filter((s) => s.scope === scope).map((def) => (
-        <SettingRow
-          key={def.key}
-          def={def}
-          value={settingValue(channel, def.key)}
-          busy={busyKey === def.key}
-          onChange={(v) => void change(def.key, v)}
-        />
-      ))}
+      {SETTINGS.filter((s) => s.scope === scope).map((def) =>
+        def.systemOwned && isSystemOwned(def, Platform.OS) ? (
+          <SystemSettingRow
+            key={def.key}
+            settingKey={def.key}
+            label={def.systemOwned.label}
+            help={def.systemOwned.help}
+            onPress={() => void openChannelSystemSettings(channel.id)}
+          />
+        ) : (
+          <SettingRow
+            key={def.key}
+            def={def}
+            value={settingValue(channel, def.key)}
+            busy={busyKey === def.key}
+            onChange={(v) => void change(def.key, v)}
+          />
+        )
+      )}
     </View>
   );
 
@@ -159,8 +170,10 @@ export function ChannelSettingsSheet({
               'Just for you',
               'personal',
               Platform.OS === 'android'
-                ? 'Only you see these. This channel is also its own category in your phone’s notification settings.'
-                : 'Only you see these.'
+                ? 'Only you see these. Notify and Deliver quietly pick between this channel’s two categories in your phone’s notification settings, where their sound, vibration and pop-up live.'
+                : Platform.OS === 'ios'
+                  ? 'Only you see these. Your iPhone groups this channel’s notifications together.'
+                  : 'Only you see these.'
             )}
             {section('For both of you', 'shared', 'A change here changes it for your partner too.')}
             <View style={[styles.footer, { borderTopColor: theme.borderLight }]}>

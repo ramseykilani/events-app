@@ -104,6 +104,7 @@ function setup(opts: { snapshot?: Partial<CacheSnapshot>; api?: Partial<Record<k
     saveReads: jest.fn(),
     saveCursor: jest.fn((c) => (saved.cursor = c)),
     saveOutbox: jest.fn((o) => (saved.outbox = o)),
+    saveOutboxNow: jest.fn().mockResolvedValue(undefined),
     saveMessages: jest.fn(),
     clear: jest.fn(),
   };
@@ -174,6 +175,21 @@ describe('ChatEngine', () => {
     expect(api.sendMessage).toHaveBeenCalledTimes(1);
     expect(api.notifyMessage).toHaveBeenCalledWith(id);
     expect(engine.state.channels.find((c) => c.id === 'ch1')?.last_message_preview).toBe('hello');
+  });
+
+  it('a send with a caller-chosen id happens once however often it is repeated (notification reply)', async () => {
+    const { engine, api } = setup();
+    await engine.start();
+    expect(engine.send('ch1', { id: 'reply-1', body: 'on my way' })).toBe('reply-1');
+    // The same reply delivered again before it lands, and again after.
+    expect(engine.send('ch1', { id: 'reply-1', body: 'on my way' })).toBe('reply-1');
+    await flush();
+    await flush();
+    expect(engine.send('ch1', { id: 'reply-1', body: 'on my way' })).toBe('reply-1');
+    await flush();
+    expect(api.sendMessage).toHaveBeenCalledTimes(1);
+    expect(api.sendMessage).toHaveBeenCalledWith(expect.objectContaining({ id: 'reply-1', body: 'on my way' }));
+    expect(engine.state.timelines.ch1.messages.filter((m) => m.id === 'reply-1')).toHaveLength(1);
   });
 
   it('retries a timed-out send with the same id (idempotent) until it lands', async () => {

@@ -14,12 +14,18 @@ import type { Channel, SettingValue, Settings } from './types';
 
 export type SettingScope = 'shared' | 'personal';
 
+export type SettingPlatform = 'ios' | 'android' | 'web';
+
 type Base = {
   key: string;
   scope: SettingScope;
   label: string;
   help: string;
   group: 'notifications' | 'conversation';
+  // Platforms where the OS, not the app, owns this setting. There the sheet
+  // shows a way into the system's own setting instead of an in-app control
+  // that would do nothing (docs/i-love-you-design.md §4).
+  systemOwned?: { platforms: readonly SettingPlatform[]; label: string; help: string };
 };
 
 export type BooleanSetting = Base & { type: 'boolean'; default: boolean };
@@ -53,6 +59,13 @@ export const SETTINGS: SettingDefinition[] = [
     group: 'notifications',
     label: 'Sound',
     help: 'What this channel sounds like when it notifies you.',
+    // Android fixes a notification channel's sound when it is created and
+    // only the person can change it afterwards, in system settings.
+    systemOwned: {
+      platforms: ['android'],
+      label: 'Sound and vibration',
+      help: 'Set in your phone’s notification settings for this channel, along with how it pops up.',
+    },
     options: [
       { value: 'default', label: 'Default', help: 'Your device’s notification sound.' },
       { value: 'chime', label: 'Chime', help: 'A soft two-note chime.' },
@@ -105,6 +118,10 @@ export const SETTINGS: SettingDefinition[] = [
     help: 'A message can be flagged to notify even when this channel is quiet or off.',
   },
 ];
+
+export function isSystemOwned(def: SettingDefinition, platform: string): boolean {
+  return !!def.systemOwned?.platforms.includes(platform as SettingPlatform);
+}
 
 export const SETTINGS_BY_KEY: Record<string, SettingDefinition> = Object.fromEntries(
   SETTINGS.map((s) => [s.key, s])

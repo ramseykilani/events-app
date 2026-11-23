@@ -12,16 +12,35 @@ import { LIST_PANE_WIDTH, useLayout } from '../../hooks/useLayout';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import { stepChannel } from '../../lib/shortcuts';
 import { openChannel } from '../../lib/navigation';
-import { api } from '../../lib/api';
 import {
-  getPermission,
   presentIncoming,
-  registerPushToken,
+  registerDevice,
   setActiveChannel,
   setupResponseHandling,
   syncNotificationChannels,
 } from '../../lib/notifications';
-import { notifyLevel, settingValue } from '../../lib/channelSettings';
+import { androidChannelSignature } from '../../lib/notificationChannels';
+import type { ChatEngine } from '../../lib/chatEngine';
+
+// A reply from a notification can arrive before the engine knows the couple
+// (the app was launched by it). Wait for the cached or fetched couple, then
+// send through the engine (outbox, retries, the same id twice is a no-op).
+function whenPaired(engine: ChatEngine, timeoutMs = 20_000): Promise<void> {
+  if (engine.getState().couple?.paired_at) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      unsubscribe();
+      reject(new Error('Not paired yet'));
+    }, timeoutMs);
+    const unsubscribe = engine.subscribe(() => {
+      if (engine.getState().couple?.paired_at) {
+        clearTimeout(timer);
+        unsubscribe();
+        resolve();
+      }
+    });
+  });
+}
 
 // The signed-in shell. One ChatEngine and one call room for the session,
 // above the navigator, so conversations stay warm and a call survives
@@ -70,36 +89,25 @@ function Shell() {
     () =>
       setupResponseHandling({
         openChannel: (id) => openChannel(id, wide),
-        reply: async (channelId, text, replyToId) => {
-          engine.send(channelId, { body: text, replyToId });
+        reply: async (channelId, text, replyToId, id) => {
+          await whenPaired(engine);
+          engine.send(channelId, { id, body: text, replyToId });
         },
         openRoom: () => router.push('/(app)/room'),
       }),
     [engine, wide]
   );
 
-  // Register the push token once permission exists (never prompts here).
+  // Register for push once paired (never prompts; does nothing without
+  // permission).
   useEffect(() => {
-    if (!paired || Platform.OS === 'web') return;
-    getPermission()
-      .then(async (p) => {
-        if (p !== 'granted') return;
-        const token = await registerPushToken();
-        if (token) await api.setPushToken(token);
-      })
-      .catch((err) => console.error('push registration failed:', err));
+    if (paired && Platform.OS !== 'web') void registerDevice();
   }, [paired]);
 
-  // Android notification channels follow the app's channels: name, level and
-  // sound. The signature keeps unrelated updates (a new message) from
-  // re-running the sync.
-  const notificationSignature = useMemo(
-    () =>
-      channels
-        .map((c) => `${c.id}:${c.name}:${c.archived_at ? 1 : 0}:${notifyLevel(c)}:${settingValue(c, 'notify_sound')}`)
-        .join('|'),
-    [channels]
-  );
+  // Android OS notification channels follow the app's channels: added,
+  // renamed, archived, restored. Level and sound are not part of the
+  // signature — they no longer touch the OS channels (design note §4).
+  const notificationSignature = useMemo(() => androidChannelSignature(channels), [channels]);
   useEffect(() => {
     if (paired) void syncNotificationChannels(channels);
     // eslint-style exhaustive deps are deliberate: the signature is the dep.

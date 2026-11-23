@@ -72,6 +72,9 @@ export function createCache(userId: string) {
     // The outbox is written immediately: a message typed and sent just before
     // the app is killed must survive.
     saveOutbox: (outbox: OutboxEntry[]) => write(`${p}outbox`, outbox, true),
+    // Awaited, for code that may be suspended the moment it returns (the
+    // Android background reply task, lib/notificationTask.native.ts).
+    saveOutboxNow: (outbox: OutboxEntry[]) => AsyncStorage.setItem(`${p}outbox`, JSON.stringify(outbox)),
     saveMessages: (channelId: string, messages: Message[]) => write(`${p}messages:${channelId}`, messages),
     async clear(): Promise<void> {
       try {

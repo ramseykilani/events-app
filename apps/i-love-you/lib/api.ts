@@ -141,9 +141,16 @@ export const api = {
     );
   },
 
-  async setPushToken(token: string | null): Promise<void> {
+  // androidChannels: the Android notification channel ids this device has
+  // created (server targets only those); omitted keeps what the server has
+  // for this same token (iOS, sign-out).
+  async setPushToken(token: string | null, androidChannels?: string[]): Promise<void> {
     await withWriteTimeout(async (signal) =>
-      unwrap(await supabase.rpc('set_push_token', { p_token: token }).abortSignal(signal))
+      unwrap(
+        await supabase
+          .rpc('set_push_token', { p_token: token, p_android_channels: androidChannels ?? null })
+          .abortSignal(signal)
+      )
     );
   },
 

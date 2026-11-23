@@ -1,4 +1,5 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Chip, ThemedSwitch, useTheme } from '@family/design';
 import type { SettingDefinition } from '../lib/channelSettings';
 import type { SettingValue } from '../lib/types';
@@ -62,6 +63,40 @@ export function SettingRow({
       </View>
       <Text style={[styles.help, { color: theme.textTertiary }]}>{selected.help}</Text>
     </View>
+  );
+}
+
+// A setting the OS owns on this platform (SettingDefinition.systemOwned):
+// one row that opens the system's own page for it, so the sheet never shows
+// an in-app control that would do nothing.
+export function SystemSettingRow({
+  settingKey,
+  label,
+  help,
+  onPress,
+}: {
+  settingKey: string;
+  label: string;
+  help: string;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <TouchableOpacity
+      style={styles.row}
+      onPress={onPress}
+      activeOpacity={0.6}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, opens system settings`}
+      accessibilityHint={help}
+      testID={`setting-${settingKey}-system`}
+    >
+      <View style={styles.texts}>
+        <Text style={[styles.label, { color: theme.textPrimary }]}>{label}</Text>
+        <Text style={[styles.help, { color: theme.textTertiary }]}>{help}</Text>
+      </View>
+      <Ionicons name="open-outline" size={20} color={theme.textSecondary} />
+    </TouchableOpacity>
   );
 }
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
-import { SettingRow } from '../../components/SettingRows';
-import { SETTINGS_BY_KEY } from '../../lib/channelSettings';
+import { SettingRow, SystemSettingRow } from '../../components/SettingRows';
+import { SETTINGS, SETTINGS_BY_KEY, isSystemOwned } from '../../lib/channelSettings';
 
 // Settings render from their registry definition: booleans as a whole-row
 // switch, choices as chips. A new registry entry needs no new UI.
@@ -28,5 +28,28 @@ describe('SettingRow', () => {
     // Re-choosing the selected option is not a write.
     fireEvent.press(screen.getByLabelText('Notifications: Deliver quietly'));
     expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+// The settings UI stays honest about who controls what: where the OS owns a
+// setting (Android fixes a notification channel's sound at creation), the
+// sheet offers the system's own page instead of chips that would do nothing.
+describe('system-owned settings', () => {
+  it('only the sound is system-owned, and only on Android', () => {
+    const owned = (platform: string) => SETTINGS.filter((d) => isSystemOwned(d, platform)).map((d) => d.key);
+    expect(owned('android')).toEqual(['notify_sound']);
+    expect(owned('ios')).toEqual([]);
+    expect(owned('web')).toEqual([]);
+  });
+
+  it('renders as one button into system settings', () => {
+    const onPress = jest.fn();
+    const def = SETTINGS_BY_KEY.notify_sound;
+    const screen = render(
+      <SystemSettingRow settingKey={def.key} label={def.systemOwned!.label} help={def.systemOwned!.help} onPress={onPress} />
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Sound and vibration, opens system settings' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('radiogroup')).toBeNull();
   });
 });
