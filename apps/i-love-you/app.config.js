@@ -111,6 +111,9 @@ export default {
       // Android call foreground service entries (LiveKit RN README ->
       // Background Processing -> Android).
       "./plugins/withCallForegroundService",
+      // Keeps UIBackgroundModes to the list above (drops the "fetch" that
+      // expo-task-manager adds; its task is Android-only here).
+      "./plugins/withExactBackgroundModes",
     ],
     extra: {
       eas: {
