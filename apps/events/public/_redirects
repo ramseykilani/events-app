@@ -1,3 +1,8 @@
+# Keep previously distributed policy links valid on the shared app host.
+/privacy       https://events.ramseykilani.ca/privacy 301
+/privacy.html  https://events.ramseykilani.ca/privacy 301
+/privacy/      https://events.ramseykilani.ca/privacy 301
+
 # SPA fallback: any unmatched path serves index.html so deep links like
 # /event/<id> (from SMS) load the app and let expo-router resolve the route.
 # Cloudflare Pages already defaults to this when no 404.html exists, but

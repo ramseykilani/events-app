@@ -83,6 +83,9 @@ jobs:
         if: steps.changes.outputs.publish == 'true'
         with:
           node-version: 22
+      - name: Check legacy host redirects and asset forwarding
+        if: steps.changes.outputs.publish == 'true'
+        run: node --test scripts/landing-redirects.test.mjs
       - name: Publish the tested static files to Cloudflare Pages
         if: steps.changes.outputs.publish == 'true'
         run: |
@@ -91,3 +94,51 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # One-time migration. The public app predates the monorepo and has static
+  # legal updates that were never promoted to the production branch.
+  migrate-privacy:
+    needs: deploy-landing
+    if: github.event.before == '7e87d9f058417884d485fb0662b7c1f34007260c'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2904759fdc62d2ef438b4f2c7f2dffa821bea271
+          path: legacy
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Restore static assets and preserve the exact published app
+        working-directory: legacy
+        run: |
+          set -eu
+          npm ci
+          EXPO_PUBLIC_SUPABASE_URL=https://example.invalid EXPO_PUBLIC_SUPABASE_ANON_KEY=placeholder npm run build:web
+          mkdir release
+          cp -R dist/assets dist/favicon.ico dist/metadata.json public/terms.html public/opt-in* release/
+          cp ../apps/events/public/_redirects release/
+          cd release
+          host=https://shared-events.pages.dev
+          bundle=_expo/static/js/web/entry-db47b60098d1b753b4f589e188f11d68.js
+          mkdir -p _expo/static/js/web
+          curl -fsS --retry 3 "$host/" -o index.html
+          curl -fsS --retry 3 "$host/$bundle" -o "$bundle"
+          echo "0d84b7a19dd62331d595637f03b6f14ed79f2de1fd060ac8a55c3c5b01104248  index.html" | sha256sum -c -
+          echo "25658e825a1d15278e901f1ebd4dd254c5524c3ac5c1469d7d23c4eeb4a1b1ec  $bundle" | sha256sum -c -
+          curl -fsS https://events.ramseykilani.ca/privacy | grep -F 'Privacy Policy</h1>'
+      - name: Apply only the policy redirect to the existing app
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -eu
+          branch=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/shared-events" | jq -er '.result.production_branch')
+          case "$branch" in production|production-events) ;; *) exit 1 ;; esac
+          npx --yes wrangler@4.120.0 pages deploy legacy/release --project-name=shared-events --branch="$branch" --commit-dirty=true

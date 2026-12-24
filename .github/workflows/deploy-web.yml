@@ -54,6 +54,10 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
 
+      # The landing project serves the policy. Leave the old paths to _redirects.
+      - name: Remove the duplicate policy from the production export
+        run: rm apps/events/dist/privacy.html
+
       # Directory and project name are explicit because wrangler.toml lives in
       # apps/events/ now. Lands as production only while the Pages project's
       # production-branch setting is production-events.
