@@ -30,7 +30,7 @@ const ORIENTATION_LINE =
   'Found something you want to go to? Add it here and share it with the right people — instead of texting them one by one.';
 
 // A2P 10DLC: this screen is the campaign's registered opt-in CTA evidence —
-// the reviewer verifies this exact line at https://shared-events.pages.dev/
+// the reviewer verifies this exact line at https://app.events.ramseykilani.ca/
 // (docs/a2p-registration.md). Removing or rewording it risks re-rejection.
 const CONSENT_LINE =
   'By tapping Send code, you agree to receive SMS sign-in codes from Shared Events (one per sign-in). Msg & data rates may apply. Reply STOP to opt out.';

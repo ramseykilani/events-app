@@ -62,6 +62,8 @@ test('opt-in page is the A2P CTA evidence (consent line + screenshot)', async ({
       'By tapping Send code, you agree to receive SMS sign-in codes from Shared Events (one per sign-in). Msg & data rates may apply. Reply STOP to opt out.'
     )
   ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'https://app.events.ramseykilani.ca/' }))
+    .toHaveAttribute('href', 'https://app.events.ramseykilani.ca/');
   const screenshot = page.getByRole('img', { name: /Shared Events sign-in screen/ });
   await expect(screenshot).toBeVisible();
   await expect.poll(() => screenshot.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);

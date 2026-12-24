@@ -67,7 +67,7 @@ The tree is currently `tsc`-clean — keep it that way.
 One shared trunk plus per-app production pointers (see `docs/development-workflow.md` for the full model):
 
 - `staging` — the trunk: where all finished work lands, for every app and package. The staging preview at `https://staging.shared-events.pages.dev` redeploys automatically when the full suite is green on a push.
-- `production-events` — the Events app's production pointer: the newest staging commit that passed the Events release review. Deploys `https://shared-events.pages.dev`. Future sibling apps get their own `production-<name>` pointers. A pointer only moves via the owner-gated ship-it protocol, and the full repo suite runs on every `production-*` push — the pointer is a bookmark, not a container: what ships is determined by the app's build inputs (`apps/events/` + `packages/`), not by what else exists in the tree.
+- `production-events` — the Events app's production pointer: the newest staging commit that passed the Events release review. Deploys `https://app.events.ramseykilani.ca`. Future sibling apps get their own `production-<name>` pointers. A pointer only moves via the owner-gated ship-it protocol, and the full repo suite runs on every `production-*` push — the pointer is a bookmark, not a container: what ships is determined by the app's build inputs (`apps/events/` + `packages/`), not by what else exists in the tree.
 
 **Push policy (set by the repo owner):** agents push finished work **straight to `staging`** — no PR, no human review, no feature branch. Hard rule: before pushing, the fast checks must pass locally (`npm run typecheck && npm run test:conventions && npm test -- --runInBand && npm run test:sql`). Every push then runs the full suite in CI; if it goes red, the next agent fixes forward before anything ships. PRs into staging are optional paper trail, never required.
 
@@ -160,16 +160,15 @@ Notification SMS carries no app/web links (decision 2026-08-09 — see `docs/dis
 
 ### Deploying the web app (Cloudflare Pages)
 
-The web build is hosted on **Cloudflare Pages** as a **direct-upload** project managed via Wrangler (not Pages' built-in Git integration — Wrangler keeps the whole deploy path in the repo and runnable by any agent). Two standing sites: production `https://shared-events.pages.dev` (deploys from the `production-events` branch) and the staging preview `https://staging.shared-events.pages.dev` (`npm run deploy:staging`, or CI `staging.yml`).
+The web build is hosted on **Cloudflare Pages** as a **direct-upload** project managed via Wrangler (not Pages' built-in Git integration — Wrangler keeps the whole deploy path in the repo and runnable by any agent). Two standing sites: production `https://app.events.ramseykilani.ca` (deploys from the `production-events` branch) and the staging preview `https://staging.shared-events.pages.dev` (`npm run deploy:staging`, or CI `staging.yml`).
 
 - Config: `apps/events/wrangler.toml` (project name `shared-events`, output dir `dist/` relative to the app). `apps/events/public/_redirects` carries the SPA fallback (`/* /index.html 200`) so deep links like `/event/<id>` load the app; it's copied into `dist/` at export time.
 - Prerequisites: `CLOUDFLARE_API_TOKEN` (Pages: Edit) and `CLOUDFLARE_ACCOUNT_ID` in the environment (Cursor Secrets inject into new cloud-agent VMs only — a running VM never picks up newly added secrets). `CLOUDFLARE_ACCOUNT_ID` must be the 32-char hex account id — not the API token.
-- Live site: **https://shared-events.pages.dev** (`WEB_APP_URL` already points here). Project already exists — do not recreate.
+- Live site: **https://app.events.ramseykilani.ca** (`WEB_APP_URL` already points here). Project already exists — do not recreate.
 - **Why not `events-app.pages.dev`:** Pages `*.pages.dev` names are globally unique. `events-app` was already claimed by another Cloudflare account, so the first deploy got a random suffix (`events-app-lzv`). The project was renamed to `shared-events` to get a clean URL. Leave the Wrangler `name` as `shared-events`; do not try to reclaim `events-app`.
-- Deploy: `npm run deploy:web` (builds `apps/events/dist/` then `wrangler pages deploy`). Production updates go to `https://shared-events.pages.dev` when deploying with `--branch=production-events`; other `--branch` values create preview URLs. This requires the Pages project's production-branch setting to be `production-events` (see `docs/development-workflow.md` → Branch protection); while it says anything else, `--branch=production-events` deploys land as previews.
+- Deploy: `npm run deploy:web` (builds `apps/events/dist/` then `wrangler pages deploy`). Production updates go to `https://app.events.ramseykilani.ca` when deploying with `--branch=production-events`; other `--branch` values create preview URLs. This requires the Pages project's production-branch setting to be `production-events` (see `docs/development-workflow.md` → Branch protection); while it says anything else, `--branch=production-events` deploys land as previews.
 - After a domain change, update `WEB_APP_URL` and the `PRIVACY_POLICY_URL` constant in `app/(auth)/sign-in.tsx`.
 - CI alternative: `.github/workflows/deploy-web.yml` deploys on every push to `production-events` once the repo Variable `DEPLOY_WEB=true` and Secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` are set. It runs the same `wrangler pages deploy` command, so CI and agents behave identically.
-- When a custom domain is purchased: Pages dashboard → Custom domains → add it (free auto SSL; instant if DNS is on Cloudflare), then update `WEB_APP_URL`.
 
 Verify afterwards:
 

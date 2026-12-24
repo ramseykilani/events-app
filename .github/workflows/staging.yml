@@ -20,6 +20,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  connect-app:
+    if: github.event.before == 'f426792e7666fb858d68588d3949e982365471fb'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      # The dashboard can also supply DNS. The HTTPS gate below is mandatory.
+      - name: Connect only the new app hostname if DNS permissions are available
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node --input-type=module <<'JS'
+          const name = 'app.events.ramseykilani.ca';
+          const target = 'shared-events.pages.dev';
+          const project = '/accounts/' + process.env.CLOUDFLARE_ACCOUNT_ID + '/pages/projects/shared-events';
+          async function api(path, body) {
+            const response = await fetch('https://api.cloudflare.com/client/v4' + path, {
+              method: body ? 'POST' : 'GET',
+              headers: { Authorization: 'Bearer ' + process.env.CLOUDFLARE_API_TOKEN, 'Content-Type': 'application/json' },
+              body: body ? JSON.stringify(body) : undefined
+            });
+            const data = await response.json();
+            if (!data.success) throw new Error('Cloudflare API: HTTP ' + response.status + ' codes ' + data.errors.map(e => e.code));
+            return data.result;
+          }
+          const zones = await api('/zones?name=ramseykilani.ca');
+          const zone = zones.find(z => z.name === 'ramseykilani.ca' && z.account.id === process.env.CLOUDFLARE_ACCOUNT_ID);
+          if (!zone) throw new Error('No DNS zone access for ramseykilani.ca');
+          const records = '/zones/' + zone.id + '/dns_records';
+          const existing = await api(records + '?name=' + name);
+          if (existing.some(r => r.type !== 'CNAME' || r.content !== target)) throw new Error('Conflicting DNS record');
+          const domains = await api(project + '/domains');
+          if (!domains.some(d => d.name === name)) await api(project + '/domains', {name});
+          if (!existing.length) await api(records, {type: 'CNAME', name, content: target, proxied: true, ttl: 1});
+          console.log('Pages domain and DNS record configured');
+          JS
+
   full-suite:
     uses: ./.github/workflows/full-suite.yml
     secrets: inherit
@@ -86,6 +124,16 @@ jobs:
       - name: Check legacy host redirects and asset forwarding
         if: steps.changes.outputs.publish == 'true'
         run: node --test scripts/landing-redirects.test.mjs
+      - name: Require working app HTTPS before changing the public sign-in link
+        if: github.event.before == 'f426792e7666fb858d68588d3949e982365471fb'
+        run: |
+          for attempt in {1..24}; do
+            if curl -fsS --max-time 12 https://app.events.ramseykilani.ca/ | grep -Fq 'entry-53eeaf5acaf160a414a13712278eafdf.js'; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
       - name: Publish the tested static files to Cloudflare Pages
         if: steps.changes.outputs.publish == 'true'
         run: |
@@ -95,31 +143,11 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: Verify the new RSVP page before switching legacy invitations
-        if: github.event.before == '4c85a427873b610c3e51af4f53fb8dee4ee8cf1a'
-        run: |
-          set -eu
-          for attempt in {1..15}; do
-            if curl -fsS https://events.ramseykilani.ca/reply/ | grep -Fq '<title>Are you in?</title>'; then
-              exit 0
-            fi
-            sleep 5
-          done
-          exit 1
-      - name: Redirect previously sent RSVP links and refresh the alternate preview's policy link
-        if: github.event.before == '4c85a427873b610c3e51af4f53fb8dee4ee8cf1a'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          npx --yes wrangler@4.120.0 pages deploy apps/events/receipt --project-name=events-reply --branch=main
-          npx --yes wrangler@4.120.0 pages deploy apps/events/landing-v2 --project-name=events-landing-v2 --branch=main
-
   # One-time migration. The public app predates the monorepo and has static
   # legal updates that were never promoted to the production branch.
-  refresh-sign-in-links:
+  redirect-web-app:
     needs: deploy-landing
-    if: github.event.before == '4c85a427873b610c3e51af4f53fb8dee4ee8cf1a'
+    if: github.event.before == 'f426792e7666fb858d68588d3949e982365471fb'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -143,29 +171,27 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL=https://example.invalid EXPO_PUBLIC_SUPABASE_ANON_KEY=placeholder npm run build:web
           mkdir release
           cp -R dist/assets dist/favicon.ico dist/metadata.json release/
-          cp ../apps/events/public/_redirects release/
+          node --test ../scripts/web-redirects.test.mjs
+          cp ../apps/events/public/_redirects ../apps/events/public/_worker.js release/
           cd release
-          host=https://shared-events.pages.dev
+          host=https://app.events.ramseykilani.ca
           bundle=_expo/static/js/web/entry-db47b60098d1b753b4f589e188f11d68.js
           mkdir -p _expo/static/js/web
           curl -fsS --retry 3 "$host/" -o index.html
           curl -fsS --retry 3 "$host/$bundle" -o "$bundle"
-          echo "0d84b7a19dd62331d595637f03b6f14ed79f2de1fd060ac8a55c3c5b01104248  index.html" | sha256sum -c -
+          echo "48ebc6c6b7b63b7f35c9ddc2c0eabc43b9d78400701907c28bd8666231cf1514  index.html" | sha256sum -c -
           echo "25658e825a1d15278e901f1ebd4dd254c5524c3ac5c1469d7d23c4eeb4a1b1ec  $bundle" | sha256sum -c -
-          # Do not promote the staging app. Change only the two legal URLs
-          # in the verified live JS and keep the old file for cached HTML.
           updated=_expo/static/js/web/entry-53eeaf5acaf160a414a13712278eafdf.js
-          sed 's|https://shared-events.pages.dev/|https://events.ramseykilani.ca/|g' "$bundle" > "$updated"
+          curl -fsS --retry 3 "$host/$updated" -o "$updated"
           echo "53eeaf5acaf160a414a13712278eafdff061fda5b712acf674619d2d3d10c930  $updated" | sha256sum -c -
           node --check "$updated"
-          sed -i "s|$bundle|$updated|" index.html
           grep -F "$updated" index.html
           site=https://events.ramseykilani.ca
           curl -fsS "$site/privacy" | grep -F 'Privacy Policy</h1>'
           curl -fsS "$site/terms" | grep -F 'Terms of Service</h1>'
           curl -fsS "$site/opt-in" | grep -F 'SMS Opt-In</h1>'
           curl -fsS "$site/opt-in-signin.png" | cmp - ../../apps/events/landing/opt-in-signin.png
-      - name: Publish the sign-in link update to the existing app
+      - name: Publish the app hostname redirect
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
