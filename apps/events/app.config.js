@@ -1,3 +1,6 @@
+// Fluted Walnut's petrol ground, shared by the padded native assets.
+const iconBackground = "#0a1e27";
+
 export default {
   expo: {
     name: "Events",
@@ -11,8 +14,7 @@ export default {
     splash: {
       image: "./assets/splash-icon.png",
       resizeMode: "contain",
-      // Paper background — Colors.paper.background
-      backgroundColor: "#faf7f0",
+      backgroundColor: iconBackground,
     },
     ios: {
       bundleIdentifier: "com.rkilani.events",
@@ -31,9 +33,8 @@ export default {
       permissions: ["READ_CONTACTS"],
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",
-        monochromeImage: "./assets/adaptive-icon.png",
-        // Paper background — Colors.paper.background
-        backgroundColor: "#faf7f0",
+        monochromeImage: "./assets/monochrome-icon.png",
+        backgroundColor: iconBackground,
       },
       edgeToEdgeEnabled: false,
       predictiveBackGestureEnabled: false,
@@ -51,8 +52,7 @@ export default {
         "expo-notifications",
         {
           icon: "./assets/notification-icon.png",
-          // Paper ink — Colors.paper.textPrimary (tints the Android notification disc)
-          color: "#1a1815",
+          color: iconBackground,
           sounds: [],
         },
       ],

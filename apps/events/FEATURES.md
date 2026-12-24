@@ -8,7 +8,7 @@ The core loop is shipped. Nothing in Planned is required to use the app or to te
 
 | Feature | Status | What it is |
 |---------|--------|------------|
-| [Fluted Walnut](#fluted-walnut) | In progress | One Events logo across the app, public pages and link previews. |
+| [Fluted Walnut](#fluted-walnut) | Implemented | One Events logo across the app, public pages and link previews. |
 | [Notifications](#notifications) | Implemented | Tapping a push is supposed to open the event; a killed-app tap currently lands on the calendar ([KI-018](manual-tests/known_issues.md)). |
 | [SMS Invitations](#sms-invitations) | Implemented | |
 | [Hide](#hide) | Implemented | |
@@ -2227,7 +2227,7 @@ Shipped shape (2026-09-02, after two owner copy reviews): headline + one affirma
 ### Technical Notes
 
 - New top-level `landing/` directory: static HTML/CSS like `receipt/index.html`, plus its own Wrangler project and `npm run deploy:landing` (same Cloudflare secrets as `deploy:receipt`). Pages project names are globally unique (`events-app` was taken) — pick an available name at build time.
-- Both palettes (Paper and Evening) ported from current `constants/Colors.ts` values as CSS variables — not from `receipt/index.html`, whose accent predates the 2026-09-01 contrast fixes. Typeface voice follows the mood per design doc §4 (serif titles in Paper, clean sans in Evening). The Paper E’s monogram from `assets/` heads the page and serves as favicon.
+- Both palettes (Paper and Evening) ported from current `constants/Colors.ts` values as CSS variables — not from `receipt/index.html`, whose accent predates the 2026-09-01 contrast fixes. Typeface voice follows the mood per design doc §4 (serif titles in Paper, clean sans in Evening). The Fluted Walnut logo from `assets/` heads the page and serves as favicon.
 - The theme swatch behaves exactly as in the app (design doc §7): a small circular two-tone disc in the *other* mood's colors, the destination named in the accessibility label ("Switch to Evening theme"), never a sun/moon icon. Browser chrome follows the mood — `theme-color`, `color-scheme`, page background (the static-page equivalent of `applyWebBrowserChrome`). A tiny inline `<head>` script applies the saved mood before first paint, so a returning Evening visitor never sees a Paper flash.
 - The page should read as the same object as the app, not a marketing cousin (owner clarification 2026-09-02): same token values, same type voices and scale (§4), same radius/depth spectrum (§5), same nothing-moves motion rule (§6), same accent discipline (§3 — on the page the accent is spent on the swatch, links, and little else; the mailto CTA wears the primary-button roles). It is a hand-port to static HTML/CSS — the receipt page's drift (stale accent, out-of-spectrum radii, sans-only type; UX-25) is the cautionary example, not the template.
 - mailto href with URL-encoded subject/body; guidance copy ("Apple sends two emails; accept the first…") lives on the page above the button so the body stays skeletal.

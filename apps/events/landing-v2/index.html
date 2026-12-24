@@ -7,7 +7,8 @@
 <meta name="theme-color" content="#f7efe7" />
 <meta name="color-scheme" content="light" />
 <title>Events</title>
-<link rel="icon" type="image/png" href="./favicon.png" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <!--
   Three-One-Four — a new-design candidate for the landing page
   (FEATURES.md → Landing Page Redesign (Three-One-Four)). The beta landing
@@ -90,16 +91,8 @@
     align-items: center;
     gap: 12px;
   }
-  .monogram {
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-    background: var(--accent-soft);
-    color: var(--accent);
-    display: grid;
-    place-items: center;
-    font-family: var(--serif);
-    font-size: 19px;
+  .events-logo {
+    border-radius: 22%;
   }
   .wordmark {
     font-family: var(--serif);
@@ -114,7 +107,10 @@
   .site-nav a {
     color: var(--ink-soft);
     text-decoration: none;
-    padding: 8px 0;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    white-space: nowrap;
   }
   .site-nav a:hover { color: var(--accent); }
 
@@ -418,6 +414,10 @@
     }
     .year-grid { max-width: none; }
   }
+  @media (max-width: 480px) {
+    .site-header { flex-direction: column; align-items: flex-start; gap: 4px; padding-bottom: 0; }
+    .site-nav { width: 100%; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     .cell { animation: none; }
@@ -429,7 +429,7 @@
 
 <header class="site-header">
   <div class="brand">
-    <span class="monogram" aria-hidden="true">E’s</span>
+    <img class="events-logo" src="./icon.png" alt="" width="48" height="48" />
     <span class="wordmark">Events</span>
   </div>
   <nav class="site-nav" aria-label="Page">

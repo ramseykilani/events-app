@@ -7,7 +7,8 @@
 <meta name="theme-color" content="#faf7f0" />
 <meta name="color-scheme" content="light" />
 <title>Events — Get the beta</title>
-<link rel="icon" type="image/png" href="./favicon.png" />
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <!--
   Beta signup form (FEATURES.md → Beta Signup Pipeline). One static page in
   the landing project — the share SMS's invite line links here directly, and
@@ -146,15 +147,13 @@
     gap: 12px;
     padding: 8px 0 12px;
   }
-  .monogram {
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
+  .events-logo {
+    border-radius: 22%;
   }
   .wordmark {
     font-family: var(--title-font);
     font-weight: 600;
-    font-size: 18px;
+    font-size: 24px;
   }
   /* The theme swatch, ported from components/Calendar.tsx: a 44px target
      holding a 26px two-tone disc (other mood's ground, current border) with
@@ -377,7 +376,7 @@
 <body>
 <div id="safari-chrome" aria-hidden="true"></div>
 <header>
-  <img class="monogram" src="./icon.png" alt="" width="36" height="36" />
+  <img class="events-logo" src="./icon.png" alt="" width="64" height="64" />
   <span class="wordmark">Events</span>
   <button type="button" id="theme-swatch" aria-label="Switch to Evening theme">
     <span class="disc" aria-hidden="true"><span class="core"></span></span>

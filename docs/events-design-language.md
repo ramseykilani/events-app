@@ -178,9 +178,9 @@ The escape routes are closed, deliberately:
 
 ## 10. App icon
 
-The launcher mark is a Paper monogram: serif **E’s** (typographic apostrophe) in `textPrimary` on `background`. One icon everywhere — iOS, Android, splash, favicon — because Paper is the default mood and the home-screen icon cannot follow the in-app theme. Android has no light/dark pair, and iOS appearance is the OS, not the named mood.
+The Events mark is **Fluted Walnut**: two goldfinches at an open pair of walnut doors, with long brass pulls, a gold star and a botanical arch on petrol blue. Use the same illustration in Paper and Evening, from the launcher and sign-in screen to the site headers and link preview. Keep the background and let the platform mask the launcher corners.
 
-Android notifications use a white-on-transparent cut of the same lockup (`assets/notification-icon.png`). Regenerate the set with `python3 scripts/generate-app-icons.py`.
+The opaque 1024×1024 master is `apps/events/assets/icon.png`. Android notifications and themed icons use just the doorway and star as white-on-transparent masks. From the repo root, run `python3 scripts/generate-app-icons.py` (Pillow) to regenerate the native and web sizes, then `node scripts/generate-landing-og-image.mjs` (Playwright) for the link preview.
 
 ---
 

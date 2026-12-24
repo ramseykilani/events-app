@@ -1,61 +1,68 @@
 #!/usr/bin/env python3
-"""Generate the Paper 'E's' launcher assets from design-language tokens.
-
-Requires Pillow and the Noto Serif Regular file shipped on this image
-(/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf). Re-run after
-changing the lockup; the PNGs in assets/ are what Expo bakes into builds.
-"""
+"""Generate Events icons from the approved, opaque assets/icon.png (requires Pillow)."""
 
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
-# apps/events/constants/Colors.ts → paper (docs/events-design-language.md §3)
-PAPER_BG = (0xFA, 0xF7, 0xF0, 255)
-INK = (0x1A, 0x18, 0x15, 255)
-WHITE = (255, 255, 255, 255)
-TRANSPARENT = (0, 0, 0, 0)
-
-FONT_PATH = Path("/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf")
-MARK = "E\u2019s"  # E + U+2019 + s
-CANVAS = 1024
-# ~50% of the tile; stays inside Android's 66% adaptive safe zone.
-LOCKUP_SIZE = 400
-
-ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / "apps" / "events" / "assets"
+APP = Path(__file__).resolve().parents[1] / "apps" / "events"
+ASSETS = APP / "assets"
+LANCZOS = Image.Resampling.LANCZOS
 
 
-def lockup(size: int, bg, fg, font_size: int) -> Image.Image:
-    img = Image.new("RGBA", (size, size), bg)
-    draw = ImageDraw.Draw(img)
-    font = ImageFont.truetype(str(FONT_PATH), font_size)
-    bbox = draw.textbbox((0, 0), MARK, font=font)
-    w, h = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    x = (size - w) / 2 - bbox[0]
-    y = (size - h) / 2 - bbox[1]
-    draw.text((x, y), MARK, font=font, fill=fg)
-    return img
+def centered(logo: Image.Image, width: int) -> Image.Image:
+    """Feather just the outer petrol margin into Expo's matching background."""
+    tile = logo.resize((width, width), LANCZOS)
+    mask = Image.new("L", tile.size)
+    draw = ImageDraw.Draw(mask)
+    for i in range(10):
+        draw.rectangle((i, i, width - i - 1, width - i - 1), fill=round(255 * i / 9))
+    tile.putalpha(mask)
+    canvas = Image.new("RGBA", logo.size)
+    offset = (logo.width - width) // 2
+    canvas.paste(tile, (offset, offset))
+    return canvas
+
+
+def doorway(size: int, width: int) -> Image.Image:
+    """The open doors and star, simplified for Android's alpha-only masks."""
+    mask = Image.new("L", (1024, 1024))
+    draw = ImageDraw.Draw(mask)
+    draw.arc((98, 50, 926, 878), 180, 360, fill=255, width=74)
+    for side in (-1, 1):
+        draw.polygon([(512 + side * x, y) for x, y in
+                      [(414, 460), (340, 262), (166, 428), (166, 974), (414, 836)]],
+                     fill=255)
+    draw.polygon([(512, 359), (550, 486), (643, 526), (550, 566),
+                  (512, 693), (474, 566), (381, 526), (474, 486)], fill=255)
+    icon = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    offset = (size - width) // 2
+    alpha = Image.new("L", icon.size)
+    alpha.paste(mask.resize((width, width), LANCZOS), (offset, offset))
+    icon.putalpha(alpha)
+    return icon
 
 
 def main() -> None:
-    if not FONT_PATH.is_file():
-        raise SystemExit(f"missing serif face: {FONT_PATH}")
-    ASSETS.mkdir(exist_ok=True)
+    logo = Image.open(ASSETS / "icon.png")
+    if logo.size != (1024, 1024) or logo.mode != "RGB":
+        raise SystemExit("icon.png must be an opaque 1024×1024 RGB PNG")
 
-    tile = lockup(CANVAS, PAPER_BG, INK, LOCKUP_SIZE)
-    glyph = lockup(CANVAS, TRANSPARENT, INK, LOCKUP_SIZE)
-    tile.save(ASSETS / "icon.png")
-    glyph.save(ASSETS / "adaptive-icon.png")
-    glyph.save(ASSETS / "splash-icon.png")
+    # Keep the wreath within the adaptive icon's central 66/108 dp safe circle.
+    centered(logo, 620).save(ASSETS / "adaptive-icon.png")
+    centered(logo, 512).save(ASSETS / "splash-icon.png")
+    doorway(1024, 608).save(ASSETS / "monochrome-icon.png")
+    doorway(96, 88).save(ASSETS / "notification-icon.png")
 
-    # High-dpi favicon; browsers downscale. Same Paper tile as the launcher.
-    tile.resize((192, 192), Image.Resampling.LANCZOS).save(ASSETS / "favicon.png")
-
-    # Expo notifications plugin: 96×96 all-white PNG with transparency.
-    lockup(96, TRANSPARENT, WHITE, 50).save(ASSETS / "notification-icon.png")
-
-    print("wrote", ", ".join(p.name for p in sorted(ASSETS.glob("*.png"))))
+    # Each Pages project ships independently; none hotlinks another project's files.
+    small = logo.resize((192, 192), LANCZOS)
+    favicon = logo.resize((64, 64), LANCZOS)
+    touch = logo.resize((180, 180), LANCZOS)
+    small.save(ASSETS / "favicon.png")
+    for site in ("landing", "landing-v2", "public"):
+        favicon.save(APP / site / "favicon.png")
+        small.save(APP / site / "icon.png")
+        touch.save(APP / site / "apple-touch-icon.png")
 
 
 if __name__ == "__main__":

@@ -6,6 +6,8 @@
 <meta name="referrer" content="no-referrer" />
 <meta name="robots" content="noindex" />
 <title>Are you in?</title>
+<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <!--
   Who's Coming receipt page (FEATURES.md → Who's Coming). One capability URL
   per send, texted to recipients who don't have the app. The event card is a
@@ -51,6 +53,11 @@
     width: 100%;
     max-width: 420px;
     align-self: center;
+  }
+  .events-logo {
+    display: block;
+    margin: 16px auto 0;
+    border-radius: 22%;
   }
   .card {
     background: var(--surface);
@@ -222,6 +229,7 @@
       <p class="hint" id="hint" role="status"></p>
     </div>
   </div>
+  <img class="events-logo" src="/icon.png" alt="Events" width="44" height="44" />
 </main>
 <script>
 (function () {

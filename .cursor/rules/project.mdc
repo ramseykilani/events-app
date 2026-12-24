@@ -64,7 +64,7 @@ apps/events/
   lib/                 types.ts, contacts.ts, pushNotifications.ts, format.ts, calendarLinks.ts (+ platform-split addToCalendar.ts), affiliateLinks.ts (+ affiliateRegistry.ts), eventPreviewCache.ts, deliveryStatus.ts
   app/+html.tsx        Web HTML shell (default Paper theme-color / body background)
   manual-tests/        Cloud manual regression suite, report templates, known-issues ledger
-  assets/              Launcher icon, adaptive foreground, splash, favicon, notification glyph (Paper E’s)
+  assets/              Fluted Walnut master (icon.png), adaptive foreground, splash, favicon, monochrome and notification masks
   supabase/migrations/ SQL migrations (schema, RLS, triggers, RPCs) — run in order
   supabase/functions/  Edge Functions (send-notification, og-metadata, cleanup-people, twilio-status, send-response-notification, send-response, beta-signup, beta-ios-fulfill; shared helpers in _shared/)
   receipt/             Who's Coming receipt page (static, one page) — deployed to the events-reply Pages project via npm run deploy:receipt

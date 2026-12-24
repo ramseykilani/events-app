@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, LogBox, StatusBar, View } from 'react-native';
+import { ActivityIndicator, LogBox, Platform, StatusBar, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { ThemeProvider } from '@react-navigation/native';
@@ -113,6 +113,8 @@ function RootLayoutNav() {
 export default function RootLayout() {
   return (
     <ThemeContextProvider>
+      {/* Expo's single-page export skips +html. React DOM hoists this into the head. */}
+      {Platform.OS === 'web' && <link rel="apple-touch-icon" href="/apple-touch-icon.png" />}
       <SessionContextProvider>
         <RootLayoutNav />
       </SessionContextProvider>

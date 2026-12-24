@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import {
   View,
+  Image,
   Text,
   TextInput,
   TouchableOpacity,
@@ -111,19 +112,27 @@ export default function SignInScreen() {
         ]}
       >
         <View style={[styles.content, { width: columnWidth }]}>
-          <Text
-            style={[
-              styles.title,
-              {
-                color: theme.textPrimary,
-                fontFamily: theme.titleFontFamily,
-                fontWeight: theme.titleFontWeight,
-              },
-            ]}
-            accessibilityRole="header"
-          >
-            Events
-          </Text>
+          <View style={styles.brand}>
+            <Image
+              testID="events-logo"
+              source={require('../../assets/favicon.png')}
+              style={styles.logo}
+              accessible={false}
+            />
+            <Text
+              style={[
+                styles.title,
+                {
+                  color: theme.textPrimary,
+                  fontFamily: theme.titleFontFamily,
+                  fontWeight: theme.titleFontWeight,
+                },
+              ]}
+              accessibilityRole="header"
+            >
+              Events
+            </Text>
+          </View>
           <Text style={[styles.body, { color: theme.textSecondary }]}>
             {ORIENTATION_LINE}
           </Text>
@@ -188,9 +197,22 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 24,
   },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 16,
+  },
+  logo: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    // Let the artwork extend into the title's whitespace, not push the form down.
+    marginVertical: -6,
+  },
   title: {
     fontSize: 32,
-    marginBottom: 16,
+    flexShrink: 1,
   },
   body: {
     fontSize: 16,
