@@ -23,8 +23,8 @@ import { expect, test } from './fixtures';
 
 const LANDING_URL = process.env.E2E_LANDING_URL ?? 'http://localhost:8083';
 const FAQ_URL = `${LANDING_URL}/faq.html`;
-const OG_IMAGE_URL = 'https://events-landing.pages.dev/og-image.png';
-const PRIVACY_URL = 'https://shared-events.pages.dev/privacy.html';
+const OG_IMAGE_URL = 'https://events.ramseykilani.ca/og-image.png';
+const PRIVACY_URL = '/privacy';
 
 const PLAY_OPT_IN_URL = 'https://play.google.com/apps/internaltest/4701427612732216042';
 const VIDEO_URL = 'https://youtu.be/sCRhrfuBjQo';
@@ -199,7 +199,7 @@ test('renders Paper by default with the mock, signup CTA, fallback, and footer',
   await expect(page.locator('script[src]')).toHaveCount(0);
 
   // Link previews: a pasted link shows a real card, not a bare "Events".
-  await expectLinkPreview(page, 'https://events-landing.pages.dev/');
+  await expectLinkPreview(page, 'https://events.ramseykilani.ca/');
 
   // Link audit: every anchor is the signup form, the FAQ, the privacy
   // policy (the one allowed shared-events page), the Play opt-in, or the
@@ -382,7 +382,7 @@ test('FAQ page: grouped questions open natively, quiet links, no price talk', as
 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   await expect(page.locator('script[src]')).toHaveCount(0);
-  await expectLinkPreview(page, 'https://events-landing.pages.dev/faq');
+  await expectLinkPreview(page, 'https://events.ramseykilani.ca/faq');
 
   const hrefs = await page.locator('a').evaluateAll((els) =>
     els.map((el) => el.getAttribute('href') ?? '')
@@ -403,4 +403,11 @@ test('FAQ swatch shares the landing page mood', async ({ page }) => {
   await page.getByRole('button', { name: 'Switch to Paper theme' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
   expect(await page.evaluate(() => localStorage.getItem('theme_preference'))).toBe('paper');
+});
+
+test('the local privacy link opens the Events policy', async ({ page }) => {
+  await page.goto(LANDING_URL);
+  await page.getByRole('link', { name: 'Privacy policy' }).click();
+  await expect(page).toHaveURL(new URL(PRIVACY_URL, LANDING_URL).href);
+  await expect(page.locator('h1')).toContainText('Privacy Policy');
 });

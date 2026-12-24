@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-// The beta signup form (landing/signup.html → events-landing.pages.dev/signup)
+// The beta signup form (landing/signup.html → events.ramseykilani.ca/signup)
 // is a static page in the landing project — served locally by the same
 // webServer as landing.spec.ts, with its one API (beta-signup) route-mocked,
 // so the spec never touches the live deployment (receipt.spec.ts pattern).
@@ -187,7 +187,7 @@ test('link audit: no web-app or custom-scheme links, privacy link only', async (
     anchors.map((a) => a.getAttribute('href'))
   );
   for (const href of hrefs) {
-    expect(href).toBe('https://shared-events.pages.dev/privacy.html');
+    expect(href).toBe('/privacy');
   }
   // One privacy link, next to the form disclosure — not also in a footer.
   expect(hrefs).toHaveLength(1);
