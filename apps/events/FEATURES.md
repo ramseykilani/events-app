@@ -8,6 +8,7 @@ The core loop is shipped. Nothing in Planned is required to use the app or to te
 
 | Feature | Status | What it is |
 |---------|--------|------------|
+| [Fluted Walnut](#fluted-walnut) | In progress | One Events logo across the app, public pages and link previews. |
 | [Notifications](#notifications) | Implemented | Tapping a push is supposed to open the event; a killed-app tap currently lands on the calendar ([KI-018](manual-tests/known_issues.md)). |
 | [SMS Invitations](#sms-invitations) | Implemented | |
 | [Hide](#hide) | Implemented | |
@@ -87,6 +88,10 @@ How people get onto a first share today:
 **Native distribution is the remaining gate for real use**, not a missing feature. Owner device smoke of preview `eab4bcd7` (promoted `8f3b660`, 2026-08-15) passed; the earlier N-005 push/tap path is green. KI-003 (additive share re-notify) and KI-004 (edit URL read-only) are fixed on staging as of the 2026-08-16 release review — they still exist on the 2026-08-15 native binaries until the post-promotion rebuild. N-007 recipient-side still needs a second account. Next: production AAB → Play internal track, then ~3 friends (see `STATUS.md`). Native-only paths (contacts picker, datetimepicker, push, notification tap) still have no automated coverage — run `manual-tests/native_device_smoke.md` on each new binary.
 
 ---
+
+## Fluted Walnut
+
+Use the approved illustration of two goldfinches at open fluted walnut doors with long brass pulls. Keep the same artwork in both moods. The launcher, splash, sign-in screen, site headers, browser icons and link preview should agree. Android's tint-only surfaces need a recognizable single-color cut.
 
 ## Notifications
 
