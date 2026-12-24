@@ -22,15 +22,7 @@ if (existsSync('.env')) {
 //   E2E_BASE_URL=https://staging.shared-events.pages.dev npm run test:e2e
 const PORT = Number(process.env.E2E_PORT ?? 8081);
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
-// The Who's Coming receipt page (receipt/) is a separate static site with no
-// build step; e2e/receipt.spec.ts serves it locally and route-mocks its API,
-// so it never touches the live deployment. Override with E2E_RECEIPT_URL to
-// run that spec against the deployed page instead.
-const RECEIPT_PORT = Number(process.env.E2E_RECEIPT_PORT ?? 8082);
-const receiptURL = process.env.E2E_RECEIPT_URL ?? `http://localhost:${RECEIPT_PORT}`;
-// The beta landing page (landing/) is likewise a standalone static site;
-// e2e/landing.spec.ts serves it locally the same way. E2E_LANDING_URL
-// overrides for running that spec against a deployed preview.
+// The landing site also serves the RSVP page at /reply/.
 const LANDING_PORT = Number(process.env.E2E_LANDING_PORT ?? 8083);
 const landingURL = process.env.E2E_LANDING_URL ?? `http://localhost:${LANDING_PORT}`;
 // The Three-One-Four landing redesign candidate (landing-v2/) gets the same
@@ -60,16 +52,6 @@ export default defineConfig({
           {
             command: `npx serve -s dist -l ${PORT}`,
             url: baseURL,
-            reuseExistingServer: !process.env.CI,
-            timeout: 30_000,
-          },
-        ]),
-    ...(process.env.E2E_RECEIPT_URL
-      ? []
-      : [
-          {
-            command: `npx serve -s receipt -l ${RECEIPT_PORT}`,
-            url: receiptURL,
             reuseExistingServer: !process.env.CI,
             timeout: 30_000,
           },

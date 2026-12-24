@@ -95,11 +95,31 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+      - name: Verify the new RSVP page before switching legacy invitations
+        if: github.event.before == '4c85a427873b610c3e51af4f53fb8dee4ee8cf1a'
+        run: |
+          set -eu
+          for attempt in {1..15}; do
+            if curl -fsS https://events.ramseykilani.ca/reply/ | grep -Fq '<title>Are you in?</title>'; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - name: Redirect previously sent RSVP links and refresh the alternate preview's policy link
+        if: github.event.before == '4c85a427873b610c3e51af4f53fb8dee4ee8cf1a'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4.120.0 pages deploy apps/events/receipt --project-name=events-reply --branch=main
+          npx --yes wrangler@4.120.0 pages deploy apps/events/landing-v2 --project-name=events-landing-v2 --branch=main
+
   # One-time migration. The public app predates the monorepo and has static
   # legal updates that were never promoted to the production branch.
-  migrate-legal-pages:
+  refresh-sign-in-links:
     needs: deploy-landing
-    if: github.event.before == '92ce75719ebff8a869637843fc0acf7a36f12110'
+    if: github.event.before == '4c85a427873b610c3e51af4f53fb8dee4ee8cf1a'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -132,12 +152,20 @@ jobs:
           curl -fsS --retry 3 "$host/$bundle" -o "$bundle"
           echo "0d84b7a19dd62331d595637f03b6f14ed79f2de1fd060ac8a55c3c5b01104248  index.html" | sha256sum -c -
           echo "25658e825a1d15278e901f1ebd4dd254c5524c3ac5c1469d7d23c4eeb4a1b1ec  $bundle" | sha256sum -c -
+          # Do not promote the staging app. Change only the two legal URLs
+          # in the verified live JS and keep the old file for cached HTML.
+          updated=_expo/static/js/web/entry-53eeaf5acaf160a414a13712278eafdf.js
+          sed 's|https://shared-events.pages.dev/|https://events.ramseykilani.ca/|g' "$bundle" > "$updated"
+          echo "53eeaf5acaf160a414a13712278eafdff061fda5b712acf674619d2d3d10c930  $updated" | sha256sum -c -
+          node --check "$updated"
+          sed -i "s|$bundle|$updated|" index.html
+          grep -F "$updated" index.html
           site=https://events.ramseykilani.ca
           curl -fsS "$site/privacy" | grep -F 'Privacy Policy</h1>'
           curl -fsS "$site/terms" | grep -F 'Terms of Service</h1>'
           curl -fsS "$site/opt-in" | grep -F 'SMS Opt-In</h1>'
           curl -fsS "$site/opt-in-signin.png" | cmp - ../../apps/events/landing/opt-in-signin.png
-      - name: Apply the legal page redirects to the existing app
+      - name: Publish the sign-in link update to the existing app
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

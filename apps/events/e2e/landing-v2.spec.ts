@@ -91,7 +91,7 @@ test('renders the seed-driven design with the mailto CTA, fallback, and footer',
     expect(
       a.startsWith('mailto:') ||
         a.startsWith('#') ||
-        a === 'https://shared-events.pages.dev/privacy.html' ||
+        a === 'https://events.ramseykilani.ca/privacy' ||
         a === PLAY_OPT_IN_URL
     ).toBe(true);
     expect(a).not.toContain('events-app://');

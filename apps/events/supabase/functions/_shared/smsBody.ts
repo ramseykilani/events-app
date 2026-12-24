@@ -16,7 +16,7 @@
 // Launch). Strip switch if carriers or the A2P campaign hate the link:
 // revert this constant and redeploy send-notification.
 const SIGNUP_INVITE_LINE =
-  'Want to invite your friends to things too? Get the beta: https://events-landing.pages.dev/signup';
+  'Want to invite your friends to things too? Get the beta: https://events.ramseykilani.ca/signup';
 
 export interface SmsBodyParams {
   eventTitle: string | null;

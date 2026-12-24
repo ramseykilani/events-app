@@ -23,7 +23,7 @@ import type { Event } from './types';
 //   by UID update rather than duplicate on re-add. Google's template
 //   ignores UIDs — re-adding there always creates a new event (standard).
 //
-// The receipt page (receipt/index.html) carries an inline vanilla-JS port of
+// The receipt page (landing/reply/index.html) carries an inline vanilla-JS port of
 // these two builders — it is a static page with no build step and cannot
 // import this module. Jest pins this one; e2e/receipt.spec.ts pins the port.
 

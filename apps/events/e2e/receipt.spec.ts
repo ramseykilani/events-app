@@ -1,7 +1,7 @@
 import type { Download } from '@playwright/test';
 import { expect, test } from './fixtures';
 
-// The Who's Coming receipt page (receipt/index.html → events-reply.pages.dev)
+// The Who's Coming receipt page (landing/reply/index.html → events.ramseykilani.ca/reply/)
 // is a static site with no build step and no auth — served locally here with
 // its one API (send-response) route-mocked, so the spec never touches the
 // live deployment. It pins two things: the page's Add to Other Calendars
@@ -9,7 +9,8 @@ import { expect, test } from './fixtures';
 // suite pins the original, this spec pins the port against the same
 // expectations) and the inert-GET rule (loading the page never writes).
 
-const RECEIPT_URL = process.env.E2E_RECEIPT_URL ?? 'http://localhost:8082';
+const landing = process.env.E2E_LANDING_URL ?? 'http://localhost:8083';
+const RECEIPT_URL = (process.env.E2E_RECEIPT_URL ?? new URL('/reply', landing).href).replace(/\/$/, '');
 // Obviously-fake fixture UUID (SQL-suite style) — secret scanners flag
 // real-looking UUIDs assigned to TOKEN, and this one never leaves the mock.
 const TOKEN = 'ffffffff-0000-0000-0000-000000000001';
@@ -52,6 +53,7 @@ test('receipt page renders the calendar links and stays inert on load', async ({
   await page.route('**/functions/v1/send-response**', async (route) => {
     const method = route.request().method();
     apiMethods.push(method);
+    if (method === 'GET') expect(new URL(route.request().url()).searchParams.get('t')).toBe(TOKEN);
     if (method === 'GET') {
       await route.fulfill({ contentType: 'application/json', body: JSON.stringify(STATE) });
     } else {

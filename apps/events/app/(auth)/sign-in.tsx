@@ -23,8 +23,8 @@ import { PrimaryButton } from '@family/design';
 
 // Extensionless URLs: the .html forms 308-redirect, and a non-browser fetcher
 // (e.g. the A2P campaign reviewer's verifier) sees an empty redirect body.
-const PRIVACY_POLICY_URL = 'https://shared-events.pages.dev/privacy';
-const TERMS_URL = 'https://shared-events.pages.dev/terms';
+const PRIVACY_POLICY_URL = 'https://events.ramseykilani.ca/privacy';
+const TERMS_URL = 'https://events.ramseykilani.ca/terms';
 
 const ORIENTATION_LINE =
   'Found something you want to go to? Add it here and share it with the right people — instead of texting them one by one.';

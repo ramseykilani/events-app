@@ -9,7 +9,7 @@ import {
 import { sendSms, type SmsSender } from '../_shared/twilioSms.ts';
 
 // Beta Signup Pipeline (FEATURES.md) — the backend for the signup form at
-// events-landing.pages.dev/signup. Deployed --no-verify-jwt (the
+// events.ramseykilani.ca/signup. Deployed --no-verify-jwt (the
 // send-response pattern): the form is public, so submit is unauthenticated
 // but rate-limited and every signup SMSes the owner (the abuse tripwire —
 // no approval gate, owner call 2026-09-03). The Grok Bot's two routes carry

@@ -5,7 +5,7 @@ import { buildSmsBody } from '../../supabase/functions/_shared/smsBody';
 // → Coming Link in Every Share SMS: both variants carry the same receipt
 // line when RESPONSE_LINK_BASE_URL is set; unset secret = null link = no line.
 
-const LINK = 'https://events-reply.pages.dev/?t=token-123';
+const LINK = 'https://events.ramseykilani.ca/reply/?t=token-123';
 
 const baseParams = {
   eventTitle: 'Karaoke Night',
@@ -42,7 +42,7 @@ describe('buildSmsBody', () => {
         '\n' +
         `Coming? ${LINK}\n` +
         '\n' +
-        'Want to invite your friends to things too? Get the beta: https://events-landing.pages.dev/signup\n' +
+        'Want to invite your friends to things too? Get the beta: https://events.ramseykilani.ca/signup\n' +
         '\n' +
         'Reply STOP to unsubscribe.',
     );
