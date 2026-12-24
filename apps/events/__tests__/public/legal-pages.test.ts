@@ -7,8 +7,8 @@ import { resolve } from 'node:path';
 const TCR_NON_SHARING_CLAUSE =
   'No mobile information will be shared with third parties/affiliates for marketing/promotional purposes.';
 
-function readPublic(name: string): string {
-  return readFileSync(resolve(__dirname, '../../public', name), 'utf8');
+function readLanding(name: string): string {
+  return readFileSync(resolve(__dirname, '../../landing', name), 'utf8');
 }
 
 // The opt-in evidence page must quote the sign-in screen's consent line
@@ -26,7 +26,7 @@ function signInConsentLine(): string {
 
 describe('public legal pages (A2P evidence)', () => {
   it('privacy policy names the registered brand and carries the TCR clause', () => {
-    const html = readPublic('privacy.html');
+    const html = readLanding('privacy.html');
 
     expect(html).toContain('Shared Events — Privacy Policy');
     expect(html).toContain('Ramsey Kilani');
@@ -41,7 +41,7 @@ describe('public legal pages (A2P evidence)', () => {
   });
 
   it('terms name the registered brand', () => {
-    const html = readPublic('terms.html');
+    const html = readLanding('terms.html');
 
     expect(html).toContain('Shared Events — Terms of Service');
     expect(html).toContain('Ramsey Kilani');
@@ -55,7 +55,7 @@ describe('public legal pages (A2P evidence)', () => {
   // it must carry the verbatim consent line, the hosted screenshot, and
   // the required disclosures.
   it('opt-in evidence page quotes the live consent line and disclosures', () => {
-    const html = readPublic('opt-in.html');
+    const html = readLanding('opt-in.html');
     const consentLine = signInConsentLine();
 
     expect(html).toContain('Shared Events — SMS Opt-In');
@@ -65,7 +65,7 @@ describe('public legal pages (A2P evidence)', () => {
     // The hosted screenshot of the real sign-in screen, and it exists.
     expect(html).toContain('src="opt-in-signin.png"');
     expect(
-      existsSync(resolve(__dirname, '../../public/opt-in-signin.png'))
+      existsSync(resolve(__dirname, '../../landing/opt-in-signin.png'))
     ).toBe(true);
     // Both message legs and the required disclosures.
     expect(html).toContain(
@@ -74,8 +74,8 @@ describe('public legal pages (A2P evidence)', () => {
     expect(html).toContain('Reply STOP to unsubscribe.');
     expect(html).toContain('Message frequency varies');
     expect(html).toContain('Message and data rates may apply');
-    expect(html).toContain('https://shared-events.pages.dev/terms');
-    expect(html).toContain('https://shared-events.pages.dev/privacy');
+    expect(html).toContain('https://events.ramseykilani.ca/terms');
+    expect(html).toContain('https://events.ramseykilani.ca/privacy');
     expect(html).toContain('kilani.ramsey@gmail.com');
   });
 });

@@ -8,7 +8,7 @@ const { default: worker } = await import('data:text/javascript;base64,' + source
 test('legacy links keep query parameters and use canonical paths', async () => {
   for (const [from, to] of [
     ['/', '/'], ['/index.html', '/'], ['/signup.html', '/signup'],
-    ['/faq/', '/faq'], ['/privacy', '/privacy'], ['/og-image.png', '/og-image.png'],
+    ['/faq/', '/faq'], ['/privacy', '/privacy'], ['/terms.html', '/terms'], ['/opt-in/', '/opt-in'], ['/og-image.png', '/og-image.png'],
     ['//other.example/path', '//other.example/path'],
   ]) {
     const query = '?source=invite&next=a%2Fb';

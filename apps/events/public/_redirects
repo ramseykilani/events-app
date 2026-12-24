@@ -3,6 +3,14 @@
 /privacy.html  https://events.ramseykilani.ca/privacy 301
 /privacy/      https://events.ramseykilani.ca/privacy 301
 
+/terms          https://events.ramseykilani.ca/terms 301
+/terms.html     https://events.ramseykilani.ca/terms 301
+/terms/         https://events.ramseykilani.ca/terms 301
+/opt-in         https://events.ramseykilani.ca/opt-in 301
+/opt-in.html    https://events.ramseykilani.ca/opt-in 301
+/opt-in/        https://events.ramseykilani.ca/opt-in 301
+/opt-in-signin.png https://events.ramseykilani.ca/opt-in-signin.png 301
+
 # SPA fallback: any unmatched path serves index.html so deep links like
 # /event/<id> (from SMS) load the app and let expo-router resolve the route.
 # Cloudflare Pages already defaults to this when no 404.html exists, but

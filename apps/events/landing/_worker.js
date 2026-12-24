@@ -10,7 +10,7 @@ export default {
     url.host = 'events.ramseykilani.ca';
     url.port = '';
     if (url.pathname === '/index.html') url.pathname = '/';
-    url.pathname = url.pathname.replace(/^\/(signup|faq|privacy)(?:\.html|\/)$/, '/$1');
+    url.pathname = url.pathname.replace(/^\/(signup|faq|privacy|terms|opt-in)(?:\.html|\/)$/, '/$1');
     return Response.redirect(url.href, 301);
   },
 };

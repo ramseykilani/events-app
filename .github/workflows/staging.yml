@@ -97,9 +97,9 @@ jobs:
 
   # One-time migration. The public app predates the monorepo and has static
   # legal updates that were never promoted to the production branch.
-  migrate-privacy:
+  migrate-legal-pages:
     needs: deploy-landing
-    if: github.event.before == '7e87d9f058417884d485fb0662b7c1f34007260c'
+    if: github.event.before == '92ce75719ebff8a869637843fc0acf7a36f12110'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -122,7 +122,7 @@ jobs:
           npm ci
           EXPO_PUBLIC_SUPABASE_URL=https://example.invalid EXPO_PUBLIC_SUPABASE_ANON_KEY=placeholder npm run build:web
           mkdir release
-          cp -R dist/assets dist/favicon.ico dist/metadata.json public/terms.html public/opt-in* release/
+          cp -R dist/assets dist/favicon.ico dist/metadata.json release/
           cp ../apps/events/public/_redirects release/
           cd release
           host=https://shared-events.pages.dev
@@ -132,8 +132,12 @@ jobs:
           curl -fsS --retry 3 "$host/$bundle" -o "$bundle"
           echo "0d84b7a19dd62331d595637f03b6f14ed79f2de1fd060ac8a55c3c5b01104248  index.html" | sha256sum -c -
           echo "25658e825a1d15278e901f1ebd4dd254c5524c3ac5c1469d7d23c4eeb4a1b1ec  $bundle" | sha256sum -c -
-          curl -fsS https://events.ramseykilani.ca/privacy | grep -F 'Privacy Policy</h1>'
-      - name: Apply only the policy redirect to the existing app
+          site=https://events.ramseykilani.ca
+          curl -fsS "$site/privacy" | grep -F 'Privacy Policy</h1>'
+          curl -fsS "$site/terms" | grep -F 'Terms of Service</h1>'
+          curl -fsS "$site/opt-in" | grep -F 'SMS Opt-In</h1>'
+          curl -fsS "$site/opt-in-signin.png" | cmp - ../../apps/events/landing/opt-in-signin.png
+      - name: Apply the legal page redirects to the existing app
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
