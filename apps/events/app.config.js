@@ -1,5 +1,5 @@
-// Satin Bronze's petrol ground, shared by the padded native assets.
-const iconBackground = "#081b22";
+// Bronze Doorway's petrol ground, shared by the padded native assets.
+const iconBackground = "#07222d";
 
 export default {
   expo: {

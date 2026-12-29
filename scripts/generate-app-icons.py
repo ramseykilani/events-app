@@ -48,7 +48,7 @@ def main() -> None:
     if logo.size != (1024, 1024) or logo.mode != "RGB":
         raise SystemExit("icon.png must be an opaque 1024×1024 RGB PNG")
 
-    # Keep the wreath within the adaptive icon's central 66/108 dp safe circle.
+    # Keep the open doors within the adaptive icon's central 66/108 dp safe circle.
     centered(logo, 620).save(ASSETS / "adaptive-icon.png")
     centered(logo, 512).save(ASSETS / "splash-icon.png")
     doorway(1024, 608).save(ASSETS / "monochrome-icon.png")
