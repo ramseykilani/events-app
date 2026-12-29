@@ -1,5 +1,5 @@
-// Fluted Walnut's petrol ground, shared by the padded native assets.
-const iconBackground = "#0a1e27";
+// Satin Bronze's petrol ground, shared by the padded native assets.
+const iconBackground = "#081b22";
 
 export default {
   expo: {

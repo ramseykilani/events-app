@@ -178,7 +178,7 @@ The escape routes are closed, deliberately:
 
 ## 10. App icon
 
-The Events mark is **Fluted Walnut**: two goldfinches at an open pair of walnut doors, with long brass pulls, a gold star and a botanical arch on petrol blue. Use the same illustration in Paper and Evening, from the launcher and sign-in screen to the site headers and link preview. Keep the background and let the platform mask the launcher corners.
+The Events mark is **Satin Bronze**: two goldfinches at open bronze doors with fan-shaped gold inlays and brass pulls, a gold star and a botanical arch on petrol blue. Use the same illustration in Paper and Evening, from the launcher and sign-in screen to the site headers and link preview. Keep the background and let the platform mask the launcher corners.
 
 The opaque 1024×1024 master is `apps/events/assets/icon.png`. Android notifications and themed icons use just the doorway and star as white-on-transparent masks. From the repo root, run `python3 scripts/generate-app-icons.py` (Pillow) to regenerate the native and web sizes, then `node scripts/generate-landing-og-image.mjs` (Playwright) for the link preview.
 
